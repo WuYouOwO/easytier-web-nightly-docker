@@ -49,16 +49,16 @@ jobs:
         if: steps.check.outputs.exists == 'false'
         run: |
           cat > Dockerfile <<'EOF'
-          FROM debian:bookworm-slim
-          RUN apt-get update \
-           && apt-get install -y --no-install-recommends tini ca-certificates \
-           && rm -rf /var/lib/apt/lists/*
+          FROM alpine:3.23
+          RUN apk add --no-cache tini tzdata ca-certificates
+          WORKDIR /app
           COPY easytier-linux-x86_64/easytier-web-embed /usr/local/bin/
           COPY easytier-linux-x86_64/easytier-web /usr/local/bin/
+          ENV TZ=Asia/Shanghai
           EXPOSE 11211
           EXPOSE 22020/udp
-          ENTRYPOINT ["/usr/sbin/tini", "--"]
-          CMD ["easytier-web-embed"]
+          EXPOSE 22020/tcp
+          ENTRYPOINT ["/sbin/tini", "--", "easytier-web-embed"]
           EOF
           IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/easytier-web
           docker build -t "$IMAGE:${{ steps.asset.outputs.tag }}" -t "$IMAGE:nightly" .
