@@ -15,7 +15,7 @@ jobs:
       - name: Resolve nightly asset
         id: asset
         run: |
-          JSON=$(curl -fsSL https://api.github.com/repos/EasyTier/EasyTier/releases/tags/nightly)
+          JSON=$(curl -fsSL -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" https://api.github.com/repos/EasyTier/EasyTier/releases/tags/nightly)
           NAME=$(echo "$JSON" | jq -r '.assets[] | select(.name | test("easytier-linux-x86_64.*\\.zip$")) | .name')
           echo "url=$(echo "$JSON" | jq -r --arg n "$NAME" '.assets[] | select(.name == $n) | .browser_download_url')" >> "$GITHUB_OUTPUT"
           DIGEST=$(echo "$JSON" | jq -r --arg n "$NAME" '.assets[] | select(.name == $n) | .digest')
