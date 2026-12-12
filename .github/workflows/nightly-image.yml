@@ -6,17 +6,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
   packages: write
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
       - name: Resolve nightly asset
         id: asset
         run: |
@@ -51,13 +46,20 @@ jobs:
 
       - name: Build and push
         if: steps.check.outputs.exists == 'false'
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/easytier-web:${{ steps.asset.outputs.tag }}
-            ghcr.io/${{ github.repository_owner }}/easytier-web:nightly
-          labels: |
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.description=EasyTier nightly web console (${{ steps.asset.outputs.asset }})
+        run: |
+          cat > Dockerfile <<'EOF'
+          FROM debian:bookworm-slim
+          RUN apt-get update \
+           && apt-get install -y --no-install-recommends tini ca-certificates \
+           && rm -rf /var/lib/apt/lists/*
+          COPY easytier-linux-x86_64/easytier-web-embed /usr/local/bin/
+          COPY easytier-linux-x86_64/easytier-web /usr/local/bin/
+          EXPOSE 11211
+          EXPOSE 22020/udp
+          ENTRYPOINT ["/usr/sbin/tini", "--"]
+          CMD ["easytier-web-embed"]
+          EOF
+          IMAGE=ghcr.io/${{ github.repository_owner }}/easytier-web
+          docker build -t "$IMAGE:${{ steps.asset.outputs.tag }}" -t "$IMAGE:nightly" .
+          docker push "$IMAGE:${{ steps.asset.outputs.tag }}"
+          docker push "$IMAGE:nightly"
