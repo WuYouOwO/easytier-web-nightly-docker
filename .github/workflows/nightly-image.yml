@@ -38,7 +38,8 @@ jobs:
       - name: Skip if unchanged
         id: check
         run: |
-          if docker manifest inspect ghcr.io/${{ github.repository_owner }}/easytier-web:${{ steps.asset.outputs.tag }} >/dev/null 2>&1; then
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/easytier-web
+          if docker manifest inspect "$IMAGE:${{ steps.asset.outputs.tag }}" >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
@@ -59,7 +60,7 @@ jobs:
           ENTRYPOINT ["/usr/sbin/tini", "--"]
           CMD ["easytier-web-embed"]
           EOF
-          IMAGE=ghcr.io/${{ github.repository_owner }}/easytier-web
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/easytier-web
           docker build -t "$IMAGE:${{ steps.asset.outputs.tag }}" -t "$IMAGE:nightly" .
           docker push "$IMAGE:${{ steps.asset.outputs.tag }}"
           docker push "$IMAGE:nightly"
